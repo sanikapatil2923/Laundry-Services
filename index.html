@@ -1,0 +1,177 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fresh Laundry Service</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="home-page">
+    <header class="home-header">
+        <nav class="home-navbar">
+            <h2>Fresh Laundry<span>.</span></h2>
+
+            <div class="home-nav-links">
+                <a href="#home">Home</a>
+                <a href="#services">Services</a>
+                <a href="#booking">Booking</a>
+                <a href="#contact">Contact</a>
+                <a href="login.html">Admin</a>
+            </div>
+        </nav>
+    </header>
+    <section class="home-hero" id="home">
+        <div class="hero-content">
+            <p class="hero-tag">FRESHNESS IN EVERY WASH</p>
+
+            <h1>Clean Clothes.<br>
+                <span>Fresh Living.</span>
+            </h1>
+
+            <p class="hero-description">
+                We take care of your laundry so you can
+                spend more time on what matters.
+            </p>
+
+            <a href="#booking" class="home-button">
+                Book Your Service →
+            </a>
+        </div>
+
+        <div class="hero-decoration">
+            <div class="hero-circle">
+                <div class="hero-icon">✦</div>
+                <h2>Fresh & Clean</h2>
+                <p>Professional Laundry Care</p>
+            </div>
+        </div>
+    </section>
+    <section class="home-services" id="services">
+        <div class="home-section-heading">
+            <p>WHAT WE OFFER</p>
+            <h2>Our Laundry Services</h2>
+            <span>Simple care for your everyday clothing.</span>
+        </div>
+
+        <div class="home-service-grid">
+            <div class="home-service-card">
+                <div class="service-icon">♧</div>
+                <h3>Wash & Fold</h3>
+                <p>Clean, fresh and neatly folded clothes.</p>
+            </div>
+
+            <div class="home-service-card">
+                <div class="service-icon">✧</div>
+                <h3>Dry Cleaning</h3>
+                <p>Special care for your delicate clothes.</p>
+            </div>
+
+            <div class="home-service-card">
+                <div class="service-icon">◇</div>
+                <h3>Ironing</h3>
+                <p>Perfectly pressed clothes, ready to wear.</p>
+            </div>
+        </div>
+
+        <a href="#booking" class="home-button">
+            Book a Service →
+        </a>
+    </section>
+    <section class="home-booking" id="booking">
+        <div class="booking-intro">
+            <p class="hero-tag">EASY ONLINE BOOKING</p>
+            <h2>Let Us Handle<br>Your Laundry.</h2>
+            <p>
+                Fill in your details and select your preferred
+                laundry service. We will take care of the rest.
+            </p>
+        </div>
+
+        <form id="bookingForm" class="home-booking-form">
+            <h2>Book Your Laundry</h2>
+
+            <label for="customerName">Full Name</label>
+            <input type="text" id="customerName"
+                placeholder="Enter your name" required>
+
+            <label for="email">Email Address</label>
+            <input type="email" id="email"
+                placeholder="Enter your email" required>
+
+            <label for="address">Pickup Address</label>
+            <textarea id="address"
+                placeholder="Enter your address" required></textarea>
+
+            <label for="service">Select Service</label>
+            <select id="service" required>
+                <option value="">Choose a service</option>
+                <option value="Wash & Fold">Wash & Fold</option>
+                <option value="Dry Cleaning">Dry Cleaning</option>
+                <option value="Ironing">Ironing</option>
+            </select>
+
+            <button type="submit">Submit Booking</button>
+
+            <p id="message"></p>
+        </form>
+    </section>
+    <section class="home-contact" id="contact">
+        <div>
+            <p class="hero-tag">GET IN TOUCH</p>
+            <h2>We're Here to Help.</h2>
+            <p>Have questions about our laundry services?</p>
+        </div>
+
+        <div class="contact-details">
+            <p>Email: freshlaundry@example.com</p>
+            <p>Phone: +91 9876543210</p>
+        </div>
+
+        <a href="#home" class="home-button">Back to Top ↑</a>
+    </section>
+    <footer class="home-footer">
+        <p>© 2026 Fresh Laundry Service. All Rights Reserved.</p>
+    </footer>
+    <script>
+    document.getElementById("bookingForm").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const bookingData = {
+            customerName: document.getElementById("customerName").value,
+            email: document.getElementById("email").value,
+            address: document.getElementById("address").value,
+            service: document.getElementById("service").value
+        };
+
+        const message = document.getElementById("message");
+
+        try {
+            const response = await fetch("/api/bookings", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(bookingData)
+            });
+
+            const result = await response.json();
+
+            message.textContent = result.message;
+
+            if (response.ok) {
+                message.style.color = "green";
+                this.reset();
+            } else {
+                message.style.color = "red";
+            }
+
+        } catch (error) {
+            message.textContent = "Unable to connect to the server.";
+            message.style.color = "red";
+        }
+    });
+    </script>
+
+</body>
+</html>

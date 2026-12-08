@@ -1,0 +1,368 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Fresh Laundry</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="admin-header">
+
+        <h1>Fresh Laundry Admin</h1>
+
+        <div class="admin-actions">
+
+            <a href="/" class="home-button">Back to Home</a>
+
+            <div class="password-container">
+
+                <button
+                    type="button"
+                    class="password-button"
+                    onclick="togglePasswordForm()">
+                    Change Password
+                </button>
+
+                <div id="passwordForm" class="password-form" style="display:none;">
+
+                    <h3>Change Password</h3>
+
+                    <input
+                        type="password"
+                        id="currentPassword"
+                        placeholder="Current password">
+
+                    <input
+                        type="password"
+                        id="newPassword"
+                        placeholder="New password">
+
+                    <button
+                        type="button"
+                        class="update-password"
+                        onclick="changePassword()">
+                        Update Password
+                    </button>
+
+                    <p id="passwordMessage"></p>
+
+                </div>
+
+            </div>
+
+            <button
+                type="button"
+                class="logout-button"
+                id="logoutButton">
+                Logout
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <main class="dashboard">
+
+        <div class="dashboard-heading">
+            <h2>Customer Bookings</h2>
+            <p>Manage and monitor all customer laundry bookings.</p>
+        </div>
+
+        <p id="message"></p>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Address</th>
+                        <th>Service</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="bookingTable"></tbody>
+
+            </table>
+
+        </div>
+
+    </main>
+    <script>
+        function togglePasswordForm() {
+
+            const form = document.getElementById("passwordForm");
+
+            if (form.style.display === "none") {
+                form.style.display = "block";
+            } else {
+                form.style.display = "none";
+            }
+        }
+        async function checkLogin() {
+
+            try {
+                const response = await fetch("/api/bookings");
+
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return false;
+                }
+
+                return response.ok;
+
+            } catch (error) {
+
+                document.getElementById("message").textContent =
+                    "Server connection failed.";
+
+                return false;
+            }
+        }
+        async function logout() {
+
+            try {
+                const response = await fetch("/api/admin/logout", {
+                    method: "POST"
+                });
+
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return;
+                }
+
+                if (!response.ok) {
+                    alert("Logout failed. Please try again.");
+                    return;
+                }
+
+                window.location.href = "/login.html";
+
+            } catch (error) {
+                alert("Server connection failed.");
+            }
+        }
+        async function loadBookings() {
+
+            const table = document.getElementById("bookingTable");
+
+            try {
+                const response = await fetch("/api/bookings");
+
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error("Could not load bookings");
+                }
+
+                const bookings = await response.json();
+
+                table.innerHTML = "";
+
+                if (bookings.length === 0) {
+                    table.innerHTML =
+                        '<tr><td colspan="7">No bookings found.</td></tr>';
+                    return;
+                }
+
+                bookings.forEach(booking => {
+
+                    const row = document.createElement("tr");
+
+                    const values = [
+                        booking.customerName,
+                        booking.email,
+                        booking.address,
+                        booking.service,
+                        new Date(booking.bookingDate).toLocaleDateString()
+                    ];
+
+                    values.forEach(value => {
+
+                        const cell = document.createElement("td");
+
+                        cell.textContent = value;
+
+                        row.appendChild(cell);
+                    });
+                    const statusCell = document.createElement("td");
+
+                    const select = document.createElement("select");
+
+                    ["Pending", "In Progress", "Completed"].forEach(status => {
+
+                        const option = document.createElement("option");
+
+                        option.value = status;
+                        option.textContent = status;
+
+                        select.appendChild(option);
+                    });
+
+                    select.value = booking.status;
+
+                    select.addEventListener("change", () => {
+                        updateStatus(booking._id, select.value);
+                    });
+
+                    statusCell.appendChild(select);
+
+                    row.appendChild(statusCell);
+
+                    const actionCell = document.createElement("td");
+
+                    const deleteButton = document.createElement("button");
+
+                    deleteButton.textContent = "Delete";
+                    deleteButton.className = "delete-button";
+
+                    deleteButton.addEventListener("click", () => {
+                        deleteBooking(booking._id);
+                    });
+
+                    actionCell.appendChild(deleteButton);
+
+                    row.appendChild(actionCell);
+
+                    table.appendChild(row);
+
+                });
+
+            } catch (error) {
+
+                document.getElementById("message").textContent =
+                    error.message;
+            }
+        }
+        async function updateStatus(id, status) {
+
+            try {
+                const response = await fetch(`/api/bookings/${id}`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ status })
+                });
+
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return;
+                }
+
+                const result = await response.json();
+
+                document.getElementById("message").textContent =
+                    result.message || "Status updated.";
+
+                if (response.ok) {
+                    await loadBookings();
+                }
+
+            } catch (error) {
+
+                document.getElementById("message").textContent =
+                    "Unable to update booking.";
+            }
+        }
+        async function deleteBooking(id) {
+
+            if (!confirm("Are you sure you want to delete this booking?")) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/bookings/${id}`, {
+                    method: "DELETE"
+                });
+
+                if (response.status === 401) {
+                    window.location.href = "/login.html";
+                    return;
+                }
+
+                const result = await response.json();
+
+                document.getElementById("message").textContent =
+                    result.message || "Booking deleted.";
+
+                if (response.ok) {
+                    await loadBookings();
+                }
+
+            } catch (error) {
+
+                document.getElementById("message").textContent =
+                    "Unable to delete booking.";
+            }
+        }
+        async function changePassword() {
+
+            const currentPassword =
+                document.getElementById("currentPassword").value;
+
+            const newPassword =
+                document.getElementById("newPassword").value;
+
+            const message =
+                document.getElementById("passwordMessage");
+
+            if (!currentPassword || !newPassword) {
+                message.textContent = "Please fill in both fields.";
+                return;
+            }
+
+            try {
+                const response = await fetch("/api/admin/change-password", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        currentPassword,
+                        newPassword
+                    })
+                });
+
+                const result = await response.json();
+
+                message.textContent = result.message;
+
+                if (result.success) {
+                    document.getElementById("currentPassword").value = "";
+                    document.getElementById("newPassword").value = "";
+                }
+
+            } catch (error) {
+                message.textContent = "Something went wrong.";
+            }
+        }
+        document.getElementById("logoutButton")
+            .addEventListener("click", logout);
+
+        async function startDashboard() {
+
+            const isLoggedIn = await checkLogin();
+
+            if (isLoggedIn) {
+                await loadBookings();
+            }
+        }
+
+        startDashboard();
+
+    </script>
+
+</body>
+</html>
